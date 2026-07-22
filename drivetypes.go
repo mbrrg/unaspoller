@@ -95,7 +95,7 @@ type DriveApiV2Memory struct {
 }
 
 type DriveApiV2SystemsDeviceInfo struct {
-	NetworkInterfaces []DriveApiV2NetworkInterface `json:""`
+	NetworkInterfaces []DriveApiV2NetworkInterface `json:"networkInterfaces"`
 	Usbs              *string                      `json:"usbs"`
 	Version           string                       `json:"version"`
 	Name              string                       `json:"name"`
@@ -138,7 +138,7 @@ type DriveApiV2Pool struct {
 	Status             string                `json:"status"`
 	Capacity           int64                 `json:"capacity"`
 	Usage              int64                 `json:"usage"`
-	activeRaidGroupId  string                `json:"activeRaidGroupId"`
+	ActiveRaidGroupId  string                `json:"activeRaidGroupId"`
 	RaidGroups         []DriveApiV2RaidGroup `json:"raidGroups"`
 	InitializingStatus string                `json:"initializingStatus"`
 }

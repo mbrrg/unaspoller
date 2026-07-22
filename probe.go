@@ -25,7 +25,7 @@ func (u *UNAS) doProbeKnownURLs(fname string) (error, int, int, int, int) {
 	// Open file to write to
 	tmpFile, err := os.Create(fname)
 	if err != nil {
-		u.c.log.Errorf("Can't open [%s] to write probe output to, using stdout: %s", err)
+		u.c.log.Errorf("Can't open [%s] to write probe output to, using stdout: %s", fname, err)
 	} else {
 		u.c.log.Infof("Output will be saved in [%s]", fname)
 		u.probeFile = tmpFile
@@ -59,7 +59,7 @@ func (u *UNAS) doProbeKnownURLs(fname string) (error, int, int, int, int) {
 		body, err := u.doGetRequest(probeURL)
 		if err != nil {
 			nosHTTPError++
-			u.c.log.Errorf("doRequest: %w", err)
+			u.c.log.Errorf("doRequest: %v", err)
 			// Don't add the body here
 			if u.probeFile != nil {
 				fmt.Fprintf(u.probeFile, "PROBE:ERROR:[%s]: err=[%s]\n", probeURL, err)
@@ -92,7 +92,7 @@ func (u *UNAS) Probe(fname string) {
 	// Check for single shot probe mode
 	err, nosOK, nosHTTP, nosJSON, nosValidation := u.doProbeKnownURLs(u.c.flagProbeFile)
 	if err != nil {
-		u.c.log.Errorf("probe mode: %w", err)
+		u.c.log.Errorf("probe mode: %v", err)
 	}
 	u.c.log.Debugf("Probe mode summary. OK=%d errHTTP=%d errJSON=%d errValidation=%d", nosOK, nosHTTP, nosJSON, nosValidation)
 	if nosHTTP+nosJSON+nosValidation > 0 {

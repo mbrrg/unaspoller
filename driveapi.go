@@ -138,7 +138,7 @@ func (u *UNAS) doDriveAPIDef(apiPath string) error {
 	if err != nil {
 		u.c.log.Errorf("error unmarshalling %s: %s", apiPath, err)
 		// log the json
-		u.c.log.Debug("failed to unmarshal data for url=[%s] body=[%s]", apiPath, body)
+		u.c.log.Debugf("failed to unmarshal data for url=[%s] body=[%s]", apiPath, body)
 	} else {
 		u.c.log.Debugf("unmarshalled %s ok", apiPath)
 	}
@@ -187,7 +187,7 @@ func (u *UNAS) driveAPIV2SystemsDiskStatsUnmarshal(body []byte) (error, any) {
 	var foo DriveApiV2SystemsDiskStats
 	err := json.Unmarshal(body, &foo)
 	if err != nil {
-		u.c.log.Errorf("failed to Unmarshal DriveApiV2SystemsDiskStats: %w", err)
+		u.c.log.Errorf("failed to Unmarshal DriveApiV2SystemsDiskStats: %v", err)
 		return err, nil
 	}
 	return nil, foo
@@ -232,7 +232,7 @@ func (u *UNAS) driveAPIV2SystemsNetworkIOUnmarshal(body []byte) (error, any) {
 	var foo DriveApiV2SystemsNetworkIO
 	err := json.Unmarshal(body, &foo)
 	if err != nil {
-		u.c.log.Errorf("failed to Unmarshal DriveApiV2SystemsNetworkIO: %w", err)
+		u.c.log.Errorf("failed to Unmarshal DriveApiV2SystemsNetworkIO: %v", err)
 		return err, nil
 	}
 	return nil, foo
@@ -267,7 +267,7 @@ func (u *UNAS) driveAPIV2DrivesUnmarshal(body []byte) (error, any) {
 	var foo DriveApiV2Drives
 	err := json.Unmarshal(body, &foo)
 	if err != nil {
-		u.c.log.Errorf("failed to Unmarshal DriveApiV2Drives: %w", err)
+		u.c.log.Errorf("failed to Unmarshal DriveApiV2Drives: %v", err)
 		return err, nil
 	}
 	return nil, foo
@@ -321,7 +321,7 @@ func (u *UNAS) driveAPIV2SystemsDeviceInfoUnmarshal(body []byte) (error, any) {
 	var foo DriveApiV2SystemsDeviceInfo
 	err := json.Unmarshal(body, &foo)
 	if err != nil {
-		u.c.log.Errorf("failed to Unmarshal DriveApiV2SystemsDeviceInfo: %w", err)
+		u.c.log.Errorf("failed to Unmarshal DriveApiV2SystemsDeviceInfo: %v", err)
 		return err, nil
 	}
 	return nil, foo
@@ -340,7 +340,7 @@ func (u *UNAS) driveAPIV2SystemsDeviceInfoMetrics(obj any) error {
 		uptime := time.Since(startupTime).Seconds()
 		u.m.uptime.Set(uptime)
 	} else {
-		u.c.log.Debugf("failed to parse DriveApiV2SystemsDeviceInfo.StartupTime value=[%s]: %w", foo.StartupTime, err)
+		u.c.log.Debugf("failed to parse DriveApiV2SystemsDeviceInfo.StartupTime value=[%s]: %v", foo.StartupTime, err)
 	}
 
 	// TODO - foo.Status? ("STATE_RUNNING")
@@ -367,7 +367,6 @@ func (u *UNAS) driveAPIV2SystemsDeviceInfoValidateStrict(obj any) error {
 	}
 
 	u.expectString(&ok, foo.Model, []string{"UNASPRO"}, "DriveApiV2SystemsDeviceInfo.Model")
-	u.expectString(&ok, foo.Model, []string{"UNASPRO"}, "DriveApiV2SystemsDeviceInfo.Model")
 	u.expectIntRange(&ok, foo.Memory.Total, 8000000, 8500000, "DriveApiV2SystemsDeviceInfo.Memory.Total")
 	u.expectFloat64Range(&ok, foo.CPU.CurrentLoad, 0.0, 2.0, "DriveApiV2SystemsDeviceInfo.CPU.CurrentLoad")
 	u.expectIntRange(&ok, foo.CPU.Temperature, 30, 80, "DriveApiV2SystemsDeviceInfo.CPU.Temperature")
@@ -384,7 +383,7 @@ func (u *UNAS) driveAPIV2StorageUnmarshal(body []byte) (error, any) {
 	var foo DriveApiV2Storage
 	err := json.Unmarshal(body, &foo)
 	if err != nil {
-		u.c.log.Errorf("failed to Unmarshal DriveApiV2Storage: %w", err)
+		u.c.log.Errorf("failed to Unmarshal DriveApiV2Storage: %v", err)
 		return err, nil
 	}
 	return nil, foo
@@ -463,7 +462,7 @@ func (u *UNAS) driveAPIV2StorageValidateStrict(obj any) error {
 		u.expectString(&ok, ddata.State, []string{"optimal", "empty", "repairing", "scanning"}, "DriveApiV2Storage.Disks.State")
 		u.expectInt(&ok, ddata.RPM, []int{0, 5900, 7200}, "DriveApiV2Storage.Disks.RPM")
 		u.expectString(&ok, ddata.Sata, []string{"SATA 3.1", ""}, "DriveApiV2Storage.Disks.Sata")
-		u.expectString(&ok, ddata.Ata, []string{"ATA8-ACS", "ACS-3", "ACS-2,", ""}, "DriveApiV2Storage.Disks.Ata")
+		u.expectString(&ok, ddata.Ata, []string{"ATA8-ACS", "ACS-3", "ACS-2", ""}, "DriveApiV2Storage.Disks.Ata")
 		u.expectString(&ok, ddata.NvmeVersion, []string{""}, "DriveApiV2Storage.Disks.NvmeVersion")
 		u.expectString(&ok, ddata.SectorFormat, []string{"512E", ""}, "DriveApiV2Storage.Disks.SectorFormat")
 		if ddata.Temperature != 0 {
