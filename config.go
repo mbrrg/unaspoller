@@ -12,20 +12,21 @@ import (
 
 type config struct {
 	// Global config
-	optDebug         bool // Global debug flag
-	optLogRawJSON    bool // Log the raw JSON in debug even if it is fine
-	optVerifySSL     bool
-	optProbe         bool // Probe mode
-	durBetweenPolls  time.Duration
-	durBetweenProbes time.Duration
-	nos429retries    int
-	durAfter429      time.Duration
-	flagTarget       string
-	flagUsername     string
-	flagPassword     string
-	flagMetricPort   int
-	flagProbeFile    string
-	flagMetricPrefix string
+	optDebug          bool // Global debug flag
+	optLogRawJSON     bool // Log the raw JSON in debug even if it is fine
+	optVerifySSL      bool
+	optStrictValidate bool // Validate API responses against expected values (noisy)
+	optProbe          bool // Probe mode
+	durBetweenPolls   time.Duration
+	durBetweenProbes  time.Duration
+	nos429retries     int
+	durAfter429       time.Duration
+	flagTarget        string
+	flagUsername      string
+	flagPassword      string
+	flagMetricPort    int
+	flagProbeFile     string
+	flagMetricPrefix  string
 	// global objs
 	log *logging.Logger
 }
@@ -47,6 +48,7 @@ func processFlags(c *config) {
 	flag.StringVar(&c.flagProbeFile, "probefile", "unaspoller-probe.txt", "Filename for -probe mode output")
 	flag.BoolVar(&c.optDebug, "debug", false, "enable debug mode")
 	flag.BoolVar(&c.optVerifySSL, "verifyssl", true, "verify SSL certificates")
+	flag.BoolVar(&c.optStrictValidate, "strictvalidate", false, "log validation errors for unexpected/unseen API values (noisy; off by default)")
 	flag.BoolVar(&c.optLogRawJSON, "lograwjson", false, "log the raw JSON received even if it is good")
 	flag.StringVar(&flagDurBetweenPolls, "pollinterval", "15s", "Sleep duration between polls")
 	flag.StringVar(&flagDurBetweenProbes, "probeinterval", "2s", "Sleep duration between polls in probe mode")
@@ -124,10 +126,11 @@ func envBool(flagSet bool, flagVal bool, envVal string) (bool, error) {
 // applyEnvOverrides fills configuration from environment variables for any flag
 // that was not explicitly set on the command line:
 //
-//	UNAS_HOSTNAME  -> -target
-//	UNAS_USERNAME  -> -username
-//	UNAS_PASSWORD  -> -password
-//	UNAS_VERIFYSSL -> -verifyssl
+//	UNAS_HOSTNAME       -> -target
+//	UNAS_USERNAME       -> -username
+//	UNAS_PASSWORD       -> -password
+//	UNAS_VERIFYSSL      -> -verifyssl
+//	UNAS_STRICTVALIDATE -> -strictvalidate
 func applyEnvOverrides(c *config) {
 	setOnCmdLine := map[string]bool{}
 	flag.Visit(func(f *flag.Flag) { setOnCmdLine[f.Name] = true })
@@ -140,5 +143,11 @@ func applyEnvOverrides(c *config) {
 		fmt.Printf("WARNING: ignoring invalid UNAS_VERIFYSSL value [%s] (want true/false)\n", os.Getenv("UNAS_VERIFYSSL"))
 	} else {
 		c.optVerifySSL = v
+	}
+
+	if v, err := envBool(setOnCmdLine["strictvalidate"], c.optStrictValidate, os.Getenv("UNAS_STRICTVALIDATE")); err != nil {
+		fmt.Printf("WARNING: ignoring invalid UNAS_STRICTVALIDATE value [%s] (want true/false)\n", os.Getenv("UNAS_STRICTVALIDATE"))
+	} else {
+		c.optStrictValidate = v
 	}
 }

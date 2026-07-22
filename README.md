@@ -203,6 +203,12 @@ flag wins; otherwise the environment variable is used; otherwise the default.
 | `UNAS_USERNAME` | `-username` | Username to connect to the UNAS device |
 | `UNAS_PASSWORD` | `-password` | Password to connect to the UNAS device |
 | `UNAS_VERIFYSSL` | `-verifyssl` | `true`/`false`: verify the device's TLS certificate |
+| `UNAS_STRICTVALIDATE` | `-strictvalidate` | `true`/`false`: log validation errors for unexpected API values |
+
+Strict validation (`-strictvalidate` / `UNAS_STRICTVALIDATE=true`) is a diagnostic
+that logs an error whenever the device returns a field value the code's expected
+lists don't yet cover. It does not affect the metrics that are collected, and is
+noisy on hardware the lists don't cover, so it is **off by default**.
 
 `UNAS_VERIFYSSL=false` still uses a TLS-encrypted connection; it only skips
 certificate verification, which is what you want for the UNAS's default
@@ -236,6 +242,8 @@ Usage of ./unaspoller:
     	Sleep duration between polls in probe mode (default "2s")
   -retrydelay string
     	Time to wait until retry if 429 received (default "2s")
+  -strictvalidate
+    	log validation errors for unexpected/unseen API values (noisy; off by default)
   -target string
     	Hostname or IP address of UNAS device (default "192.168.1.1")
   -username string
