@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -52,18 +51,12 @@ func main() {
 	setupLogging(conf)
 	conf.log.Infof("unaspoller version %s", version)
 
-	// Setup object with login details from flags/env
+	// Setup object with login details. Flags and environment variables have
+	// already been resolved into conf by processFlags().
 	u := NewUNAS(conf.flagTarget, conf)
-	u.SetUsername(u.c.flagUsername)
-	// Set password, command line overrules env var
-	pw := os.Getenv("UNAS_PW")
-	if u.c.flagPassword != "" {
-		// FIXME - this means you can't set a blank password
-		// But it is unlikely that will be the case
-		pw = u.c.flagPassword
-	}
-	u.SetPassword(pw)
-	u.c.flagPassword = "" // Scrub this
+	u.SetUsername(conf.flagUsername)
+	u.SetPassword(conf.flagPassword)
+	conf.flagPassword = "" // Scrub this
 
 	if err := u.registerAPIDefs(); err != nil {
 		u.c.log.Errorf("Failed to register all API definitions: %v", err)

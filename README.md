@@ -73,10 +73,10 @@ That should be everything setup on the UNAS side.
 
 ### Probe mode
 
-To avoid putting the password on the command line you can put it in the `UNAS_PW` environment variable before running `unaspoller`:-
+To avoid putting the password on the command line you can put it in the `UNAS_PASSWORD` environment variable before running `unaspoller`:-
 
 ```
- export UNAS_PW=SuperSecret123
+ export UNAS_PASSWORD=SuperSecret123
 ```
 
 If you just want to run a single pass of the known URLs against a target:
@@ -166,14 +166,20 @@ Build the image:
 docker build -t unaspoller .
 ```
 
-Run it, passing the password via the `UNAS_PW` environment variable (so it does
+Run it, configuring everything through environment variables (so credentials do
 not end up in the image or the process arguments) and publishing the metrics port:
 ```
 docker run -d --name unaspoller \
   -p 8090:8090 \
-  -e UNAS_PW=SuperSecret123 \
-  unaspoller -target=192.168.1.17 -verifyssl=false
+  -e UNAS_HOSTNAME=192.168.1.17 \
+  -e UNAS_USERNAME=unifipoller \
+  -e UNAS_PASSWORD=SuperSecret123 \
+  -e UNAS_VERIFYSSL=false \
+  unaspoller
 ```
+
+See [Environment variables](#environment-variables) for the full list. `UNAS_VERIFYSSL=false`
+keeps the connection TLS-encrypted but accepts the UNAS's self-signed certificate.
 
 Notes:
 * The container has no shell (distroless), so there is no built-in `HEALTHCHECK`.
@@ -184,6 +190,23 @@ Notes:
 ### Configuring Prometheus
 
 TODO
+
+### Environment variables
+
+Some options can be supplied via environment variables, which is convenient for
+container deployments. If the equivalent command-line flag is also given, the
+flag wins; otherwise the environment variable is used; otherwise the default.
+
+| Variable | Equivalent flag | Description |
+| --- | --- | --- |
+| `UNAS_HOSTNAME` | `-target` | Hostname or IP address of the UNAS device |
+| `UNAS_USERNAME` | `-username` | Username to connect to the UNAS device |
+| `UNAS_PASSWORD` | `-password` | Password to connect to the UNAS device |
+| `UNAS_VERIFYSSL` | `-verifyssl` | `true`/`false`: verify the device's TLS certificate |
+
+`UNAS_VERIFYSSL=false` still uses a TLS-encrypted connection; it only skips
+certificate verification, which is what you want for the UNAS's default
+self-signed certificate.
 
 ### All options
 
@@ -214,7 +237,7 @@ Usage of ./unaspoller:
   -retrydelay string
     	Time to wait until retry if 429 received (default "2s")
   -target string
-    	IP address of UNAS device (default "192.168.1.1")
+    	Hostname or IP address of UNAS device (default "192.168.1.1")
   -username string
     	username to connect to UNAS device (default "unifipoller")
   -verifyssl

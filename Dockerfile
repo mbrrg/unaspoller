@@ -30,5 +30,6 @@ EXPOSE 8090
 COPY --from=build /unaspoller /unaspoller
 
 ENTRYPOINT ["/unaspoller"]
-# Pass runtime flags via `docker run`, e.g. `-target=192.168.1.17 -verifyssl=false`.
-# Provide the password via the UNAS_PW environment variable, never in the image.
+# Configure at runtime via environment variables (never bake credentials into
+# the image): UNAS_HOSTNAME, UNAS_USERNAME, UNAS_PASSWORD, UNAS_VERIFYSSL.
+# Each can still be overridden with the equivalent command-line flag.

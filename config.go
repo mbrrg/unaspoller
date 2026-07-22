@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/op/go-logging"
@@ -41,7 +42,7 @@ func processFlags(c *config) {
 	flag.BoolVar(&optVersion, "version", false, "print version information")
 	flag.StringVar(&c.flagUsername, "username", "unifipoller", "username to connect to UNAS device")
 	flag.StringVar(&c.flagPassword, "password", "", "password to connect to UNAS device")
-	flag.StringVar(&c.flagTarget, "target", "192.168.1.1", "IP address of UNAS device")
+	flag.StringVar(&c.flagTarget, "target", "192.168.1.1", "Hostname or IP address of UNAS device")
 	flag.BoolVar(&c.optProbe, "probe", false, "probe known URLs once dumping info and stopping")
 	flag.StringVar(&c.flagProbeFile, "probefile", "unaspoller-probe.txt", "Filename for -probe mode output")
 	flag.BoolVar(&c.optDebug, "debug", false, "enable debug mode")
@@ -58,6 +59,10 @@ func processFlags(c *config) {
 	// TODO - metrics host
 
 	flag.Parse()
+
+	// Resolve configuration from environment variables (see applyEnvOverrides
+	// for precedence) before validating the parsed values.
+	applyEnvOverrides(c)
 
 	if tDur, err := time.ParseDuration(flagDurBetweenPolls); err == nil {
 		c.durBetweenPolls = tDur
@@ -90,5 +95,50 @@ func processFlags(c *config) {
 	if optVersion {
 		printVersion()
 		os.Exit(0)
+	}
+}
+
+// envString returns envVal when the flag was not set on the command line and
+// envVal is non-empty; otherwise it returns the existing flag value. This gives
+// the precedence: command-line flag > environment variable > default.
+func envString(flagSet bool, flagVal, envVal string) string {
+	if flagSet || envVal == "" {
+		return flagVal
+	}
+	return envVal
+}
+
+// envBool is the boolean equivalent of envString. An unparseable env value is
+// reported via the returned error and leaves the flag value unchanged.
+func envBool(flagSet bool, flagVal bool, envVal string) (bool, error) {
+	if flagSet || envVal == "" {
+		return flagVal, nil
+	}
+	b, err := strconv.ParseBool(envVal)
+	if err != nil {
+		return flagVal, err
+	}
+	return b, nil
+}
+
+// applyEnvOverrides fills configuration from environment variables for any flag
+// that was not explicitly set on the command line:
+//
+//	UNAS_HOSTNAME  -> -target
+//	UNAS_USERNAME  -> -username
+//	UNAS_PASSWORD  -> -password
+//	UNAS_VERIFYSSL -> -verifyssl
+func applyEnvOverrides(c *config) {
+	setOnCmdLine := map[string]bool{}
+	flag.Visit(func(f *flag.Flag) { setOnCmdLine[f.Name] = true })
+
+	c.flagTarget = envString(setOnCmdLine["target"], c.flagTarget, os.Getenv("UNAS_HOSTNAME"))
+	c.flagUsername = envString(setOnCmdLine["username"], c.flagUsername, os.Getenv("UNAS_USERNAME"))
+	c.flagPassword = envString(setOnCmdLine["password"], c.flagPassword, os.Getenv("UNAS_PASSWORD"))
+
+	if v, err := envBool(setOnCmdLine["verifyssl"], c.optVerifySSL, os.Getenv("UNAS_VERIFYSSL")); err != nil {
+		fmt.Printf("WARNING: ignoring invalid UNAS_VERIFYSSL value [%s] (want true/false)\n", os.Getenv("UNAS_VERIFYSSL"))
+	} else {
+		c.optVerifySSL = v
 	}
 }
