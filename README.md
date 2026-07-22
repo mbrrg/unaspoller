@@ -202,6 +202,7 @@ flag wins; otherwise the environment variable is used; otherwise the default.
 | `UNAS_HOSTNAME` | `-target` | Hostname or IP address of the UNAS device |
 | `UNAS_USERNAME` | `-username` | Username to connect to the UNAS device |
 | `UNAS_PASSWORD` | `-password` | Password to connect to the UNAS device |
+| `UNAS_POLLINTERVAL` | `-pollinterval` | Duration between polls, e.g. `15s`, `1m` |
 | `UNAS_VERIFYSSL` | `-verifyssl` | `true`/`false`: verify the device's TLS certificate |
 
 `UNAS_VERIFYSSL=false` still uses a TLS-encrypted connection; it only skips
