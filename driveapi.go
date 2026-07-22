@@ -304,13 +304,13 @@ func (u *UNAS) driveAPIV2DrivesValidateStrict(obj any) error {
 	foo = obj.(DriveApiV2Drives)
 
 	for _, ddata := range foo.Drives {
-		u.expectString(&ok, ddata.Type, []string{"shared"}, "DriveApiV2DrivesDrive.Type")
+		u.expectString(&ok, ddata.Type, []string{"shared", "personal"}, "DriveApiV2DrivesDrive.Type")
 		u.expectString(&ok, ddata.Status, []string{"active"}, "DriveApiV2DrivesDrive.Status")
 		u.expectString(&ok, ddata.DataSync, []string{""}, "DriveApiV2DrivesDrive.DataSync")
 		u.expectString(&ok, ddata.RecordSize, []string{""}, "DriveApiV2DrivesDrive.RecordSize")
 		u.expectString(&ok, ddata.CompressionLevel, []string{""}, "DriveApiV2DrivesDrive.CompressionLevel")
 		u.expectString(&ok, ddata.Deduplication, []string{""}, "DriveApiV2DrivesDrive.Deduplication")
-		u.expectString(&ok, ddata.Role, []string{"admin"}, "DriveApiV2DrivesDrive.Role")
+		u.expectString(&ok, ddata.Role, []string{"admin", ""}, "DriveApiV2DrivesDrive.Role")
 		u.expectString(&ok, ddata.Protections.EncryptionStatus, []string{"unencrypted"}, "DriveApiV2DrivesDriveProtecitons.EncryptionStatus")
 	}
 
@@ -484,9 +484,9 @@ func (u *UNAS) driveAPIV2StorageValidateStrict(obj any) error {
 	for _, ddata := range foo.Disks {
 		u.expectString(&ok, ddata.Type, []string{"HDD", ""}, "DriveApiV2Storage.Disks.Type")
 		u.expectString(&ok, ddata.State, []string{"optimal", "empty", "repairing", "scanning"}, "DriveApiV2Storage.Disks.State")
-		u.expectInt(&ok, ddata.RPM, []int{0, 5900, 7200}, "DriveApiV2Storage.Disks.RPM")
-		u.expectString(&ok, ddata.Sata, []string{"SATA 3.1", ""}, "DriveApiV2Storage.Disks.Sata")
-		u.expectString(&ok, ddata.Ata, []string{"ATA8-ACS", "ACS-3", "ACS-2", ""}, "DriveApiV2Storage.Disks.Ata")
+		u.expectInt(&ok, ddata.RPM, []int{0, 5400, 5900, 7200}, "DriveApiV2Storage.Disks.RPM")
+		u.expectString(&ok, ddata.Sata, []string{"SATA 3.1", "SATA 3.3", ""}, "DriveApiV2Storage.Disks.Sata")
+		u.expectString(&ok, ddata.Ata, []string{"ATA8-ACS", "ACS-3", "ACS-2", "ACS-4", ""}, "DriveApiV2Storage.Disks.Ata")
 		u.expectString(&ok, ddata.NvmeVersion, []string{""}, "DriveApiV2Storage.Disks.NvmeVersion")
 		u.expectString(&ok, ddata.SectorFormat, []string{"512E", ""}, "DriveApiV2Storage.Disks.SectorFormat")
 		if ddata.Temperature != 0 {
