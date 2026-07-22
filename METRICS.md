@@ -131,10 +131,10 @@ Per drive metrics:
 # TYPE unas_drive_quota gauge
 unas_drive_quota{name="misc",poolId="aa460908-1e83-4acb-ab65-436913517d61"} -1
 unas_drive_quota{name="vm_backups",poolId="aa460908-1e83-4acb-ab65-436913517d61"} -1
-# HELP unas_drive_size The size of the drive in bytes
-# TYPE unas_drive_size gauge
-unas_drive_size{name="misc",poolId="aa460908-1e83-4acb-ab65-436913517d61"} 2.30161252352e+11
-unas_drive_size{name="vm_backups",poolId="aa460908-1e83-4acb-ab65-436913517d61"} 9.411362816e+09
+# HELP unas_drive_usage The usage of the drive in bytes
+# TYPE unas_drive_usage gauge
+unas_drive_usage{name="misc",poolId="aa460908-1e83-4acb-ab65-436913517d61"} 2.30161252352e+11
+unas_drive_usage{name="vm_backups",poolId="aa460908-1e83-4acb-ab65-436913517d61"} 9.411362816e+09
 ```
 
 ## Drive API details

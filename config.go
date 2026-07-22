@@ -52,7 +52,9 @@ func processFlags(c *config) {
 	flag.IntVar(&c.flagMetricPort, "metricport", 8090, "Port to listen on for /metrics endpoint")
 	flag.IntVar(&c.nos429retries, "max429retries", 5, "Maximum number of retries if 429 received")
 	flag.StringVar(&flagDurAfter429, "retrydelay", "2s", "Time to wait until retry if 429 received")
-	flag.StringVar(&c.flagMetricPrefix, "metrixprefix", "unas", "Prefix for metrics")
+	flag.StringVar(&c.flagMetricPrefix, "metricprefix", "unas", "Prefix for metrics")
+	// Deprecated alias for the misspelled original flag; kept for compatibility.
+	flag.StringVar(&c.flagMetricPrefix, "metrixprefix", "unas", "Deprecated alias for -metricprefix")
 	// TODO - metrics host
 
 	flag.Parse()
