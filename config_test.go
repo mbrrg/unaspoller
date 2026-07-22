@@ -1,11 +1,26 @@
 package main
 
 import (
+	"flag"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestIsFlagSet(t *testing.T) {
+	orig := flag.CommandLine
+	t.Cleanup(func() { flag.CommandLine = orig })
+
+	fs := flag.NewFlagSet("test", flag.ContinueOnError)
+	flag.CommandLine = fs
+	fs.String("pollinterval", "15s", "")
+	fs.String("other", "", "")
+	require.NoError(t, fs.Parse([]string{"-pollinterval=30s"}))
+
+	assert.True(t, isFlagSet("pollinterval"), "explicitly-set flag should report set")
+	assert.False(t, isFlagSet("other"), "unset flag should not report set")
+}
 
 func TestEnvString(t *testing.T) {
 	tests := []struct {

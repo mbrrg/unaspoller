@@ -66,6 +66,10 @@ func processFlags(c *config) {
 	// for precedence) before validating the parsed values.
 	applyEnvOverrides(c)
 
+	// The poll interval can also come from UNAS_POLLINTERVAL. It is a duration
+	// string parsed below, so resolve it here (flag > env > default).
+	flagDurBetweenPolls = envString(isFlagSet("pollinterval"), flagDurBetweenPolls, os.Getenv("UNAS_POLLINTERVAL"))
+
 	if tDur, err := time.ParseDuration(flagDurBetweenPolls); err == nil {
 		c.durBetweenPolls = tDur
 	} else {
@@ -98,6 +102,18 @@ func processFlags(c *config) {
 		printVersion()
 		os.Exit(0)
 	}
+}
+
+// isFlagSet reports whether the named flag was explicitly set on the command
+// line (as opposed to left at its default).
+func isFlagSet(name string) bool {
+	set := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == name {
+			set = true
+		}
+	})
+	return set
 }
 
 // envString returns envVal when the flag was not set on the command line and
