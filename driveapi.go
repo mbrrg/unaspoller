@@ -278,6 +278,11 @@ func (u *UNAS) driveAPIV2DrivesMetrics(obj any) error {
 
 	foo = obj.(DriveApiV2Drives)
 
+	// Reset so series for drives that no longer exist don't linger at stale values.
+	u.m.driveUsage.Reset()
+	u.m.driveQuota.Reset()
+	u.m.nosDrives.Reset()
+
 	driveTypeCount := make(map[string]int)
 	for _, ddata := range foo.Drives {
 		u.m.driveUsage.WithLabelValues(ddata.Name, ddata.StoragePoolId).Set(float64(ddata.Usage))
@@ -393,6 +398,25 @@ func (u *UNAS) driveAPIV2StorageMetrics(obj any) error {
 	var foo DriveApiV2Storage
 
 	foo = obj.(DriveApiV2Storage)
+
+	// Reset the per-object vectors so series for pools/disks that no longer
+	// exist (e.g. a removed or replaced disk) don't linger at stale values.
+	u.m.nosPoolsByStatus.Reset()
+	u.m.poolCapacity.Reset()
+	u.m.poolUsage.Reset()
+	u.m.nosDisksByState.Reset()
+	u.m.diskRPM.Reset()
+	u.m.diskSize.Reset()
+	u.m.diskTemp.Reset()
+	u.m.diskPowerOnHours.Reset()
+	u.m.diskBadSectorCount.Reset()
+	u.m.diskUncorrectableSectorCount.Reset()
+	u.m.diskReadErrorRate.Reset()
+	u.m.diskSmartReadErrorCount.Reset()
+	u.m.diskReadKBPS.Reset()
+	u.m.diskWriteKBPS.Reset()
+	u.m.diskHealthScore.Reset()
+
 	// Summary
 	u.m.nosPools.Set(float64(len(foo.Pools)))
 	u.m.nosDisks.Set(float64(len(foo.Disks)))

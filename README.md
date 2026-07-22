@@ -172,8 +172,10 @@ Usage of ./unaspoller:
     	Maximum number of retries if 429 received (default 5)
   -metricport int
     	Port to listen on for /metrics endpoint (default 8090)
-  -metrixprefix string
+  -metricprefix string
     	Prefix for metrics (default "unas")
+  -metrixprefix string
+    	Deprecated alias for -metricprefix (default "unas")
   -password string
     	password to connect to UNAS device
   -pollinterval string

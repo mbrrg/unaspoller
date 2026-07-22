@@ -243,8 +243,8 @@ func (u *UNAS) newMetrics(reg prometheus.Registerer) *metrics {
 		driveUsage: promauto.With(reg).NewGaugeVec(
 			prometheus.GaugeOpts{
 				Namespace: u.c.flagMetricPrefix,
-				Name:      "drive_size",
-				Help:      "The size of the drive in bytes",
+				Name:      "drive_usage",
+				Help:      "The usage of the drive in bytes",
 			},
 			[]string{"name", "poolId"},
 		),
