@@ -142,10 +142,12 @@ func (u *UNAS) doDriveAPIDef(apiPath string) error {
 	} else {
 		u.c.log.Debugf("unmarshalled %s ok", apiPath)
 	}
-	// Try to validate it
+	// Try to validate it. Strict validation is a diagnostic aid for spotting
+	// unexpected API values and is noisy on hardware the value lists don't yet
+	// cover, so it is opt-in via -strictvalidate / UNAS_STRICTVALIDATE.
 	if obj != nil {
-		// We managed to unmarshal the JSON so validate it strictly if we have a func
-		if apidef.validateStrict != nil {
+		// We managed to unmarshal the JSON so validate it strictly if enabled
+		if u.c.optStrictValidate && apidef.validateStrict != nil {
 			if err = apidef.validateStrict(u, obj); err != nil {
 				u.c.log.Errorf("error during strict validation %s: %s", apiPath, err)
 			}
