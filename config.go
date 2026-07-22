@@ -50,7 +50,7 @@ func processFlags(c *config) {
 	flag.StringVar(&flagDurBetweenPolls, "pollinterval", "15s", "Sleep duration between polls")
 	flag.StringVar(&flagDurBetweenProbes, "probeinterval", "2s", "Sleep duration between polls in probe mode")
 	flag.IntVar(&c.flagMetricPort, "metricport", 8090, "Port to listen on for /metrics endpoint")
-	flag.IntVar(&c.nos429retries, "max429retries", 5, "Maximum number of retries if 429 received")
+	flag.IntVar(&c.nos429retries, "max429retries", 5, "Maximum number of attempts (>=1) if 429 received")
 	flag.StringVar(&flagDurAfter429, "retrydelay", "2s", "Time to wait until retry if 429 received")
 	flag.StringVar(&c.flagMetricPrefix, "metrixprefix", "unas", "Prefix for metrics")
 	// TODO - metrics host
@@ -76,6 +76,13 @@ func processFlags(c *config) {
 	} else {
 		fmt.Printf("ERROR: failed to parse -retrydelay value of [%s]: %s\n", flagDurAfter429, err)
 		os.Exit(2)
+	}
+
+	// nos429retries is used as an attempt count; a value below 1 would mean no
+	// request is ever made, so clamp it.
+	if c.nos429retries < 1 {
+		fmt.Printf("WARNING: -max429retries must be at least 1, using 1\n")
+		c.nos429retries = 1
 	}
 
 	if optVersion {

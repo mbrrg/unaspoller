@@ -14,27 +14,35 @@ const (
 	version = "v0.0.8"
 )
 
+// pollOnce polls a single API endpoint, recovering from any panic so that one
+// bad response cannot take down the whole poller.
+func (u *UNAS) pollOnce(url string) {
+	defer func() {
+		if r := recover(); r != nil {
+			u.c.log.Errorf("recovered from panic while polling %s: %v", url, r)
+		}
+	}()
+	u.c.log.Debugf("Polling %s", url)
+	if err := u.doDriveAPIDef(url); err != nil {
+		u.c.log.Errorf("poll of %s failed: %s", url, err)
+	}
+}
+
 func (u *UNAS) mainPollLoop() error {
-	for true {
+	pollURLs := []string{
+		"/proxy/drive/api/v2/storage",
+		"/proxy/drive/api/v2/systems/device-info",
+		"/proxy/users/drive/api/v2/drives",
+		"/proxy/drive/api/v2/systems/network-io",
+	}
+	for {
 		u.c.log.Debugf("Starting poll")
-
-		pollURLs := []string{
-			"/proxy/drive/api/v2/storage",
-			"/proxy/drive/api/v2/systems/device-info",
-			"/proxy/users/drive/api/v2/drives",
-			"/proxy/drive/api/v2/systems/network-io",
-		}
 		for _, url := range pollURLs {
-			u.c.log.Debugf("Polling %s\n", url)
-			if err := u.doDriveAPIDef(url); err != nil {
-				fmt.Printf("Blahgle: %s\n", err)
-			}
+			u.pollOnce(url)
 		}
-
 		u.c.log.Debugf("Sleeping for %s between polls", u.c.durBetweenPolls)
 		time.Sleep(u.c.durBetweenPolls)
 	}
-	return nil
 }
 
 func main() {
@@ -58,7 +66,7 @@ func main() {
 	u.c.flagPassword = "" // Scrub this
 
 	if err := u.registerAPIDefs(); err != nil {
-		u.c.log.Errorf("Failed to register all API definitions: %w", err)
+		u.c.log.Errorf("Failed to register all API definitions: %v", err)
 		return
 	}
 
@@ -66,15 +74,19 @@ func main() {
 	reg := prometheus.NewRegistry()
 	u.m = u.newMetrics(reg)
 	http.Handle("/metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
-	// FIXME - hackity hack
 	go func() {
-		http.ListenAndServe(fmt.Sprintf(":%d", u.c.flagMetricPort), nil)
+		addr := fmt.Sprintf(":%d", u.c.flagMetricPort)
+		if err := http.ListenAndServe(addr, nil); err != nil {
+			// A failure here (e.g. port already in use) means we can never
+			// serve metrics, so fail loudly rather than polling silently.
+			u.c.log.Fatalf("metrics HTTP server on %s failed: %s", addr, err)
+		}
 	}()
 
 	// Now we can login
 	err := u.LoginUNAS()
 	if err != nil {
-		u.c.log.Errorf("Failed to login: %w", err)
+		u.c.log.Errorf("Failed to login: %v", err)
 		return
 	}
 	u.c.log.Debugf("Logged in as '%s'", u.username)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -12,23 +13,34 @@ import (
 var err401 = fmt.Errorf("401")
 
 func (u *UNAS) LoginUNAS() error {
-	params := fmt.Sprintf(`{"username":"%s","password":"%s"}`, u.username, u.password)
-	var req *http.Request
-	var err error
-
-	apiPath := "/api/auth/login"
-
-	req, err = http.NewRequest(http.MethodPost, u.baseURL+apiPath, bytes.NewBufferString(params))
+	// Build the request body with the JSON encoder so usernames/passwords
+	// containing quotes, backslashes or other special characters are escaped
+	// correctly instead of corrupting the payload.
+	params, err := json.Marshal(struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}{
+		Username: u.username,
+		Password: u.password,
+	})
 	if err != nil {
-		return fmt.Errorf("creating request: %w", err)
+		return fmt.Errorf("marshalling login params: %w", err)
 	}
 
-	req.Header.Add("Accept", "application/json")
-	req.Header.Add("Content-Type", "application/json; charset=utf-8")
+	apiPath := "/api/auth/login"
 
 	dur429loginSleep := time.Second * 60
 
 	for attempt := range u.c.nos429retries {
+		// Build a fresh request each attempt so the body reader is rewound
+		// on a 429 retry.
+		req, err := http.NewRequest(http.MethodPost, u.baseURL+apiPath, bytes.NewReader(params))
+		if err != nil {
+			return fmt.Errorf("creating request: %w", err)
+		}
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("Content-Type", "application/json; charset=utf-8")
+
 		// Try to do the request...
 		u.c.log.Debugf("Attempt %d/%d to login", attempt+1, u.c.nos429retries)
 		resp, err := u.doRequestOnce(req)
@@ -54,13 +66,9 @@ func (u *UNAS) LoginUNAS() error {
 			return fmt.Errorf("login failure: target=%s user:=%s: (status: %s)", u.target, u.username, resp.Status)
 		}
 
-		// Successful login
+		// Successful login. The session cookie is stored automatically by the
+		// client's cookie jar.
 		u.c.log.Infof("login successful")
-
-		// FIXME - use a cookie jar
-		cookies := resp.Cookies()
-		u.cookies = make([]*http.Cookie, len(cookies))
-		copy(u.cookies, cookies)
 
 		if rCsrf := resp.Header.Get("x-csrf-token"); rCsrf != "" {
 			u.csrf = rCsrf
@@ -91,15 +99,17 @@ func (u *UNAS) doRequestOnce(req *http.Request) (*http.Response, error) {
 //
 // We don't use this function for login in case we end up in a 401/429 endless loop
 func (u *UNAS) doRequest(req *http.Request) ([]byte, error) {
-	// Add in the headers and cookies
-	req.Header.Add("Accept", "application/json")
-	req.Header.Add("Content-Type", "application/json; charset=utf-8")
+	// Set the headers. Session cookies are managed by the client's cookie jar.
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json; charset=utf-8")
 	req.Header.Set("X-CSRF-Token", u.csrf)
-	for _, c := range u.cookies {
-		req.AddCookie(c)
-	}
 
 	for attempt := range u.c.nos429retries {
+		// The cookie jar appends its cookies to the request on every Do(), so
+		// clear any left over from a previous attempt to avoid accumulating
+		// (and sending stale) duplicates.
+		req.Header.Del("Cookie")
+
 		// Try to do the request...
 		u.c.log.Debugf("Attempt %d/%d to perform %s %s", attempt+1, u.c.nos429retries, req.Method, req.URL)
 
@@ -168,7 +178,7 @@ func (u *UNAS) doGetRequest(url string) ([]byte, error) {
 		// We got a 401, login and try again
 		err := u.LoginUNAS()
 		if err != nil {
-			u.c.log.Errorf("got a 401 so retried login but that failed: %w", err)
+			u.c.log.Errorf("got a 401 so retried login but that failed: %v", err)
 			return []byte{}, err
 		}
 		// We logged in fine, retry the request
