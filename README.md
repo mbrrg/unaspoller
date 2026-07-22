@@ -156,6 +156,31 @@ unas_disk_bad_sector_count{serial="N8GUTKVY",slotId="2"} 0
 ...
 ```
 
+### Running with Docker
+
+A multi-stage [Dockerfile](Dockerfile) is provided. It builds a static binary and
+ships it in a minimal non-root `distroless` image.
+
+Build the image:
+```
+docker build -t unaspoller .
+```
+
+Run it, passing the password via the `UNAS_PW` environment variable (so it does
+not end up in the image or the process arguments) and publishing the metrics port:
+```
+docker run -d --name unaspoller \
+  -p 8090:8090 \
+  -e UNAS_PW=SuperSecret123 \
+  unaspoller -target=192.168.1.17 -verifyssl=false
+```
+
+Notes:
+* The container has no shell (distroless), so there is no built-in `HEALTHCHECK`.
+  Point your orchestrator's probe (or Prometheus itself) at `/metrics` instead.
+* There is currently no way to bind `/metrics` to a specific interface, so limit
+  exposure with Docker's port publishing / your firewall as needed.
+
 ### Configuring Prometheus
 
 TODO

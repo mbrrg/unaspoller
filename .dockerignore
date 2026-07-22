@@ -1,0 +1,19 @@
+# VCS
+.git
+.gitignore
+
+# Build artifacts / local output
+unaspoller
+unaspoller.exe
+*.exe
+unaspoller-probe.txt
+
+# Docs and assets not needed to build the binary
+*.md
+static/
+LICENSE
+CHANGELOG
+
+# Docker files themselves
+Dockerfile
+.dockerignore
